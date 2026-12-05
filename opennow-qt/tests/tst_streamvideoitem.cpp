@@ -573,7 +573,7 @@ private slots:
             QVERIFY(!item->m_macPointer->locked());
             QVERIFY(pointer.associated);
             QVERIFY(!pointer.hidden);
-            QCOMPARE(item->cursor().shape(), Qt::ArrowCursor);
+            QCOMPARE(item->cursor().shape(), Qt::BlankCursor);
             item->applyRemoteCursor(QByteArray::fromHex("0000"));
             QVERIFY(item->m_macPointer->locked());
             overlay->setVisible(true);
@@ -762,15 +762,24 @@ private slots:
         QVERIFY(item.m_macPointer->locked());
         session.composition(false);
         QTRY_VERIFY(!item.m_serverCursorComposited);
+        QVERIFY(item.relativeMouse());
+        QVERIFY(item.m_macPointer->locked());
+        QVERIFY(!pointer.associated);
+        QCOMPARE(pointer.hideCount, 1);
+        QCOMPARE(item.cursor().shape(), Qt::BlankCursor);
+        const auto move = pointer.motion;
+        QVERIFY(move);
+        move(QPointF(5, -3));
+        QCOMPARE(CursorSession::motions, QList<QPoint>{QPoint(5, -3)});
+        item.applyRemoteCursor(QByteArray::fromHex("0002"));
         QVERIFY(!item.relativeMouse());
         QVERIFY(!item.m_macPointer->locked());
+        QVERIFY(pointer.associated);
         QCOMPARE(pointer.hideCount, 0);
-        QCOMPARE(item.cursor().shape(), Qt::ArrowCursor);
-        item.applyRemoteCursor(QByteArray::fromHex("0002"));
         QCOMPARE(item.cursor().shape(), Qt::IBeamCursor);
         session.composition(true);
         QTRY_VERIFY(item.m_serverCursorComposited);
-        QCOMPARE(item.cursor().shape(), Qt::IBeamCursor);
+        QCOMPARE(item.cursor().shape(), Qt::BlankCursor);
         QVERIFY(!item.m_macPointer->locked());
         item.applyRemoteCursor(QByteArray::fromHex("0000"));
         QVERIFY(item.m_macPointer->locked());
@@ -1347,7 +1356,7 @@ private slots:
                         item.m_remoteCursor = QCursor(Qt::CrossCursor);
                         item.updateLocalCursor();
                         QCOMPARE(item.cursor().shape(), !capture ? Qt::ArrowCursor
-                            : relative || (composited && !mac) ? Qt::BlankCursor : Qt::CrossCursor);
+                            : relative || composited ? Qt::BlankCursor : Qt::CrossCursor);
                     }
                 }
             }

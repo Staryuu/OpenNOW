@@ -100,7 +100,6 @@ StreamVideoItem::StreamVideoItem(std::unique_ptr<MacPointerCapture> pointerCaptu
         connect(s_nativeRuntime, &NativeStreamRuntime::cursorCaptureChanged, this,
                 [this](bool composited) {
             m_serverCursorComposited = composited;
-            if (m_usesMacPointerCapture) setRelativeMouse(macRelativeMouseForRemoteCursor());
             updateLocalCursor();
         });
         connect(s_nativeRuntime, &NativeStreamRuntime::cursorStateReset,

@@ -42,9 +42,9 @@ public:
 
     QString setHidden(bool hidden) override
     {
-        if (hidden) [NSCursor hide];
-        else [NSCursor unhide];
-        return {};
+        // AppKit can reveal the cursor when Qt installs a new cursor shape.
+        return hidden ? cgError("CGDisplayHideCursor", CGDisplayHideCursor(kCGDirectMainDisplay))
+                      : cgError("CGDisplayShowCursor", CGDisplayShowCursor(kCGDirectMainDisplay));
     }
 
     QString startMotion(QWindow *window, std::function<void(QPointF)> callback) override

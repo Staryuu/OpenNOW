@@ -1,5 +1,6 @@
 #include "input/platform/MacPointerCapture.h"
 
+#include <QCursor>
 #include <QGuiApplication>
 #include <QMoveEvent>
 #include <QPlatformSurfaceEvent>
@@ -86,13 +87,16 @@ private slots:
             window.requestActivate();
             QTRY_VERIFY(window.isActive());
             const bool wasVisible = CGCursorIsVisible();
-            capture->setCapture(&window, true, QRect(QPoint(), window.size()));
-            QVERIFY2(capture->locked(), qPrintable(capture->error()));
-            QTRY_VERIFY_WITH_TIMEOUT(!CGCursorIsVisible(), 1000);
-            capture->release();
-            QVERIFY2(capture->error().isEmpty(), qPrintable(capture->error()));
-            QVERIFY(!capture->locked());
-            QTRY_COMPARE_WITH_TIMEOUT(bool(CGCursorIsVisible()), wasVisible, 1000);
+            for (const auto shape : {Qt::CrossCursor, Qt::IBeamCursor, Qt::ArrowCursor}) {
+                capture->setCapture(&window, true, QRect(QPoint(), window.size()));
+                QVERIFY2(capture->locked(), qPrintable(capture->error()));
+                window.setCursor(QCursor(shape));
+                QTRY_VERIFY_WITH_TIMEOUT(!CGCursorIsVisible(), 1000);
+                capture->release();
+                QVERIFY2(capture->error().isEmpty(), qPrintable(capture->error()));
+                QVERIFY(!capture->locked());
+                QTRY_COMPARE_WITH_TIMEOUT(bool(CGCursorIsVisible()), wasVisible, 1000);
+            }
             capture->setCapture(&window, true, QRect(QPoint(), window.size()));
             QVERIFY2(capture->locked(), qPrintable(capture->error()));
             QTRY_VERIFY_WITH_TIMEOUT(!CGCursorIsVisible(), 1000);

@@ -1168,8 +1168,9 @@ void StreamVideoItem::updateLocalCursor()
         unsetCursor();
         return;
     }
-    if (m_relativeMouse || (m_serverCursorComposited && !m_usesMacPointerCapture
-                           && m_manualRelativeMouse != false)) {
+    const bool serverOwnsCursor = m_serverCursorComposited && (m_usesMacPointerCapture
+        ? m_macPointerLockEnabled : m_manualRelativeMouse != false);
+    if (m_relativeMouse || serverOwnsCursor) {
         setCursor(Qt::BlankCursor);
         return;
     }
@@ -1189,10 +1190,9 @@ void StreamVideoItem::resetRemoteCursor()
 
 bool StreamVideoItem::macRelativeMouseForRemoteCursor() const
 {
-    // When the host hands off cursor drawing before sending a shape, keep a
-    // local arrow available. A subsequent hidden cursor starts relative input.
-    return m_macPointerLockEnabled
-        && (m_remoteCursorKnown ? !m_remoteCursorVisible : m_serverCursorComposited);
+    // A cursor composition handoff can arrive without a usable cursor update.
+    // Keep relative capture until the host reports a visible cursor.
+    return m_macPointerLockEnabled && (!m_remoteCursorKnown || !m_remoteCursorVisible);
 }
 
 bool StreamVideoItem::macPointerLockEnabled() const
