@@ -586,6 +586,7 @@ private slots:
         callbacks.response_callback(reinterpret_cast<const std::uint8_t *>(ready.constData()),
                                     ready.size(), callbacks.user_data);
         const QByteArray handoff = R"({"type":"cursor-capture","startId":"mac-capture","composited":false})";
+        const QByteArray composited = R"({"type":"cursor-capture","startId":"mac-capture","composited":true})";
         QTRY_VERIFY(runtime.inputAllowed());
         QQuickWindow window;
         window.resize(640, 480);
@@ -602,6 +603,9 @@ private slots:
             else window.showNormal();
             window.requestActivate();
             QTRY_VERIFY(window.isActive());
+            callbacks.event_callback(reinterpret_cast<const std::uint8_t *>(composited.constData()),
+                                     composited.size(), callbacks.user_data);
+            QTRY_VERIFY(item->m_serverCursorComposited);
             item->setSize(window.size());
             item->forceActiveFocus();
             item->setRelativeMouse(true);
@@ -634,6 +638,7 @@ private slots:
             QVERIFY(!item->m_macPointer->locked());
             QVERIFY(pointer.associated);
             QVERIFY(!pointer.hidden);
+            QCOMPARE(item->cursor().shape(), Qt::BlankCursor);
             callbacks.event_callback(reinterpret_cast<const std::uint8_t *>(handoff.constData()),
                                      handoff.size(), callbacks.user_data);
             QTRY_COMPARE(item->cursor().shape(), Qt::ArrowCursor);
@@ -851,11 +856,20 @@ private slots:
         QVERIFY(item.m_macPointer->locked());
         session.composition(false);
         QTRY_VERIFY(!item.m_serverCursorComposited);
+        QVERIFY(item.relativeMouse());
+        QVERIFY(item.m_macPointer->locked());
+        QVERIFY(!pointer.associated);
+        QCOMPARE(pointer.hideCount, 1);
+        QCOMPARE(item.cursor().shape(), Qt::BlankCursor);
+        const auto move = pointer.motion;
+        QVERIFY(move);
+        move(QPointF(5, -3));
+        QCOMPARE(CursorSession::motions, QList<QPoint>{QPoint(5, -3)});
+        item.applyRemoteCursor(QByteArray::fromHex("0002"));
         QVERIFY(!item.relativeMouse());
         QVERIFY(!item.m_macPointer->locked());
+        QVERIFY(pointer.associated);
         QCOMPARE(pointer.hideCount, 0);
-        QCOMPARE(item.cursor().shape(), Qt::ArrowCursor);
-        item.applyRemoteCursor(QByteArray::fromHex("0002"));
         QCOMPARE(item.cursor().shape(), Qt::IBeamCursor);
         item.togglePointerLock();
         QVERIFY(!item.macPointerLockEnabled());
